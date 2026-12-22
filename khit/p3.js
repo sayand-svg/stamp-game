@@ -26,16 +26,51 @@ const P3_CSS = `
 .why10{margin:0;padding-left:1.6em}
 .why10 li{margin:4px 0}
 .kw{color:var(--accent);background:var(--accent-soft);padding:0 .25em;border-radius:6px}
-.gmach{width:min(300px,70%);margin:14px auto 0;position:relative}
-.gmach .dome{aspect-ratio:1/0.82;border:4px solid var(--accent-mid);border-bottom:0;border-radius:50% 50% 12px 12px/60% 60% 12px 12px;background:radial-gradient(circle at 35% 30%,#fff 0 18%,var(--accent-soft) 60%);display:flex;flex-wrap:wrap;align-content:flex-end;justify-content:center;gap:6px;padding:16% 12% 8px}
-.gmach .ball{width:22%;aspect-ratio:1;border-radius:50%;background:linear-gradient(180deg,var(--c) 0 50%,#fff 50% 100%);border:2px solid rgba(0,0,0,.18);box-shadow:inset -3px -3px 0 rgba(0,0,0,.08)}
-.gmach .ball.out{opacity:.15;filter:grayscale(1)}
-.gmach .gbase{height:54px;background:var(--accent);border-radius:0 0 14px 14px;display:flex;align-items:center;justify-content:center}
-.gmach .slot{width:42px;height:22px;border-radius:8px;background:rgba(0,0,0,.35)}
-.G .gmach{width:62%}.G .gmach .gbase{height:36px}
+.gm{position:relative;width:min(320px,72%);margin:14px auto 0;padding-bottom:6px}
+.G .gm{width:66%}
+.gm.rolling{padding-bottom:96px}.G .gm.rolling{padding-bottom:70px}
+.gm .dome{position:relative;aspect-ratio:1/0.86;border:5px solid var(--accent-mid);border-bottom:0;border-radius:50% 50% 10px 10px/58% 58% 10px 10px;background:radial-gradient(circle at 32% 26%,#fff 0 14%,rgba(255,255,255,.55) 15% 30%,var(--accent-soft) 70%);overflow:hidden}
+.gm .glare{position:absolute;left:14%;top:10%;width:18%;height:30%;border-radius:50%;background:rgba(255,255,255,.7);filter:blur(2px);z-index:3}
+.gm .ball{position:absolute;width:23%;aspect-ratio:1;border-radius:50%;background:linear-gradient(180deg,var(--c) 0 50%,#fff 50% 100%);border:2px solid rgba(0,0,0,.2);box-shadow:inset -4px -4px 0 rgba(0,0,0,.08);z-index:2}
+.gm .ball::after{content:"";position:absolute;left:0;right:0;top:calc(50% - 1px);height:2px;background:rgba(0,0,0,.18)}
+.gm .neck{height:10px;margin:0 6%;background:var(--accent-mid)}
+.gm .gbase{position:relative;height:66px;background:var(--accent);border-radius:6px 6px 16px 16px;display:flex;align-items:center;justify-content:space-between;padding:0 14%}
+.G .gm .gbase{height:46px}
+.gm .crank{width:38px;height:38px;border-radius:50%;background:#fff;border:3px solid rgba(0,0,0,.25);position:relative}
+.gm .crank i{position:absolute;left:50%;top:50%;width:70%;height:8px;margin:-4px 0 0 -35%;border-radius:4px;background:var(--accent-mid)}
+.G .gm .crank{width:26px;height:26px}
+.gm .chute{width:58px;height:34px;border-radius:10px 10px 4px 4px;background:rgba(0,0,0,.38)}
+.G .gm .chute{width:40px;height:24px}
+.gm .cap3d{position:absolute;left:calc(86% - 58px);top:calc(100% - 158px);width:58px;height:58px;z-index:4;opacity:0}
+.G .gm .cap3d{width:40px;height:40px;left:calc(86% - 40px);top:calc(100% - 113px)}
+.gm .cap3d .h{position:absolute;left:0;width:100%;height:50%;border:2px solid rgba(0,0,0,.22)}
+.gm .cap3d .t{top:0;border-radius:999px 999px 0 0;background:var(--c);border-bottom:0}
+.gm .cap3d .b{bottom:0;border-radius:0 0 999px 999px;background:#fff;border-top:0}
+.gm .cap3d::after{content:"";position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,rgba(255,240,170,.95) 0 30%,rgba(255,240,170,0) 70%);opacity:0}
+.gm.rolling .dome{animation:gshake .09s linear var(--e) 16}
+.gm.rolling .crank{animation:gcrank .45s linear var(--e) 3}
+.gm.rolling .ball{animation:var(--tb) var(--d) ease-in-out calc(var(--e) + var(--o)) 3 alternate}
+.gm.rolling .ball.pick{animation:var(--tb) var(--d) ease-in-out calc(var(--e) + var(--o)) 3 alternate,ggone .18s ease-in calc(1350ms + var(--e)) forwards}
+.gm.rolling .cap3d{animation:gfall .85s cubic-bezier(.3,0,.6,1) calc(1450ms + var(--e)) forwards}
+.gm.rolling .cap3d .t{animation:gopenT .45s ease-out calc(2300ms + var(--e)) forwards}
+.gm.rolling .cap3d .b{animation:gopenB .45s ease-out calc(2300ms + var(--e)) forwards}
+.gm.rolling .cap3d::after{animation:gflash .5s ease-out calc(2280ms + var(--e)) forwards}
+@keyframes gshake{0%,100%{transform:translate(0,0)}25%{transform:translate(-2px,1px) rotate(-.6deg)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,-1px) rotate(.6deg)}}
+@keyframes gcrank{to{transform:rotate(360deg)}}
+@keyframes tb0{0%{transform:translate(0,0) rotate(0)}30%{transform:translate(35%,-120%) rotate(140deg)}60%{transform:translate(-25%,-60%) rotate(240deg)}100%{transform:translate(15%,-150%) rotate(360deg)}}
+@keyframes tb1{0%{transform:translate(0,0) rotate(0)}35%{transform:translate(-40%,-140%) rotate(-120deg)}70%{transform:translate(30%,-90%) rotate(-250deg)}100%{transform:translate(-20%,-170%) rotate(-360deg)}}
+@keyframes tb2{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(20%,-80%) rotate(90deg)}55%{transform:translate(-35%,-150%) rotate(200deg)}100%{transform:translate(25%,-110%) rotate(320deg)}}
+@keyframes ggone{to{opacity:0;transform:translate(0,40%) scale(.3)}}
+@keyframes gfall{0%{opacity:0;transform:translateY(-6px) scale(.5)}12%{opacity:1}55%{opacity:1;transform:translateY(80px) scale(1)}68%{transform:translateY(58px) scale(1)}80%{transform:translateY(80px)}88%{transform:translateY(72px)}100%{opacity:1;transform:translateY(80px)}}
+.G .gm.rolling .cap3d{animation-name:gfallS}
+@keyframes gfallS{0%{opacity:0;transform:translateY(-4px) scale(.5)}12%{opacity:1}55%{opacity:1;transform:translateY(58px) scale(1)}68%{transform:translateY(42px)}80%{transform:translateY(58px)}88%{transform:translateY(52px)}100%{opacity:1;transform:translateY(58px)}}
+@keyframes gopenT{to{transform:translate(-6px,-26px) rotate(-28deg);opacity:0}}
+@keyframes gopenB{to{transform:translate(6px,20px) rotate(18deg);opacity:0}}
+@keyframes gflash{0%{opacity:0;transform:scale(.4)}40%{opacity:1}100%{opacity:0;transform:scale(2.2)}}
 .gmsg{text-align:center;margin-top:12px}
 .cap.drop{animation:capdrop .7s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes capdrop{0%{transform:translateY(-40px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.gm.rolling *,.gm.rolling .dome,.gm.rolling .crank,.gm.rolling .ball{animation-duration:.01ms !important;animation-iteration-count:1 !important}}
 .authored{font-size:13px;color:var(--soft);margin-top:12px}
 `;
 const {th, esc, blank} = K;
@@ -80,19 +115,32 @@ const GACHA = [
   {pre:'นักกีฬาที่บาดเจ็บ', w:'ไม่ควร', post:'ลงแข่งจนกว่าแพทย์จะอนุญาต', ans:'a', why:'"ควร" เป็นคำช่วยหน้ากริยา "ลงแข่ง" ใช้เสนอความเห็นว่าสิ่งใดควรทำ'},
   {pre:'นักเรียน ม.๖ ', w:'ใจชื้น', post:' ครูประกาศว่าข้อสอบออกตามเล่มทั้งหมด', ans:'m', why:'"ใจชื้น" บอกความรู้สึกโล่งใจ มีกำลังใจขึ้น'}
 ].map(it=>Object.assign(it,{whyG:it.why}));
-/* สุ่มจริง: ครูกด "หมุนตู้" ทีละรอบ ระบบสุ่มแคปซูลที่ยังไม่ออกมา ๑ ลูก ลำดับที่สุ่มได้เก็บใน S.data.gdraw (ทุกเครื่องเห็นตรงกัน) */
+/* สุ่มจริง: ครูกด "หมุนตู้" ทีละรอบ ระบบสุ่มแคปซูลที่ยังไม่ออกมา ๑ ลูก ลำดับที่สุ่มได้เก็บใน S.data.gdraw (ทุกเครื่องเห็นตรงกัน)
+   ภาพเคลื่อนไหว: ลูกบอลกลิ้งในตู้ ก้านหมุน แคปซูลร่วงออกจากช่อง แล้วแตกออกเป็นข้อความ (เล่นบนทุกเครื่องที่เห็นตู้ก่อนหมุน) */
 const BASE = GACHA.slice();
 const EMPTY = {pre:'', w:'', post:'', ans:'__none__', why:'', whyG:'', empty:true};
 const ITEMS = BASE.map(()=>EMPTY);
 const CAPC = ['#E8505B','#F9A03F','#F6D743','#5CB85C','#3FA7D6','#7B6CF6','#E86BB5','#2EC4B6'];
+const PILE = [[10,63],[33,67],[56,67],[77,61],[21,42],[45,45],[68,40],[42,22]];
+const TBS = ['tb0','tb1','tb2'];
+const ANIM = 2750;
 const drawList=(x)=>Array.isArray(x)?x.slice():Object.values(x||{});
 function syncDraw(){ const d=drawList(K.S.data.gdraw); for(let i=0;i<ITEMS.length;i++) ITEMS[i] = d[i]!==undefined ? BASE[d[i]] : EMPTY; return d; }
-function machine(view){
-  const d=drawList(K.S.data.gdraw), left=BASE.length-d.length;
-  const balls=BASE.map((_,j)=>`<span class="ball${d.includes(j)?' out':''}" style="--c:${CAPC[j%CAPC.length]}"></span>`).join('');
-  const btn = view==='T' ? `<button class="btn primary lg" data-a="gspin"${left?'':' disabled'}>หมุนตู้กาชา</button>` : '';
-  const msg = view==='T' ? (left?`เหลือแคปซูล ${th(left)} ลูก ไม่รู้ว่าลูกต่อไปจะเป็นประโยคไหน`:'แคปซูลหมดตู้แล้ว') : 'รอครูหมุนตู้กาชา…';
-  return `<div class="gmach"><div class="dome">${balls}</div><div class="gbase"><span class="slot"></span></div></div>
+const curRound = ()=>Math.min(((K.S.data.gacha)||{}).i||0, BASE.length-1);
+const seenEmpty = {}, animAt = {}, sfxDone = {};
+let rtimer = 0;
+function later(ms){ clearTimeout(rtimer); rtimer=setTimeout(()=>K.render(), Math.max(30, ms)); }
+function machine(view, i, anim){
+  const d=drawList(K.S.data.gdraw), before=d.slice(0,i), pick=anim ? d[i] : null;
+  const inDome=BASE.map((_,j)=>j).filter(j=>!before.includes(j));
+  const balls=inDome.map((j,k)=>{ const p=PILE[k%PILE.length];
+    return `<span class="ball${j===pick?' pick':''}" style="--c:${CAPC[j%CAPC.length]};left:${p[0]}%;top:${p[1]}%;--tb:${TBS[(j+k)%3]};--d:${(0.22+((j*37)%9)/50).toFixed(2)}s;--o:${(j*53)%120}ms"></span>`; }).join('');
+  const left=BASE.length-before.length-(anim?1:0);
+  const cap = anim ? `<div class="cap3d" style="--c:${CAPC[pick%CAPC.length]}"><i class="h t"></i><i class="h b"></i></div>` : '';
+  const btn = view==='T' && !anim ? `<button class="btn primary lg" data-a="gspin"${left?'':' disabled'}>หมุนตู้กาชา</button>` : '';
+  const msg = anim ? 'กำลังหมุนตู้…' : view==='T' ? (left?`เหลือแคปซูล ${th(left)} ลูก ไม่รู้ว่าลูกต่อไปจะเป็นประโยคไหน`:'แคปซูลหมดตู้แล้ว') : 'รอครูหมุนตู้กาชา…';
+  return `<div class="gm${anim?' rolling':''}" style="--e:-${anim?anim.el:0}ms"><div class="dome"><span class="glare"></span>${balls}</div><div class="neck"></div>
+      <div class="gbase"><span class="crank"><i></i></span><span class="chute"></span></div>${cap}</div>
     <div class="gmsg">${btn}<p class="${view==='T'?'slead':'note'}" style="margin:8px 0 0">${msg}</p></div>
     <style>${view==='T'?'.stage [data-a="rd-reveal"]{display:none}':'.G .opts,.G .opts + .note{display:none}'}</style>`;
 }
@@ -102,8 +150,17 @@ const gachaStep = K.rounds({
   opts:LANG, pay:[[8,10],[7,7],[6,5],[4,3],[1,1]],
   items:ITEMS,
   show:(it, shown, view)=>{
-    if(it.empty) return machine(view);
-    const fresh = Date.now()-((K.S.data.gdrawAt)||0) < 1800;
+    const i=curRound();
+    if(it.empty){ seenEmpty[i]=true; return machine(view, i, null); }
+    if(seenEmpty[i] && animAt[i]===undefined) animAt[i]=Date.now();
+    const el = animAt[i]!==undefined ? Date.now()-animAt[i] : Infinity;
+    if(el < ANIM && !shown){
+      if(view==='T' && !sfxDone[i]){ sfxDone[i]=true; const s0=el/1000;
+        if(s0<1.2) K.sfx('crank'); if(s0<1.45) K.sfx('drop', 1.45-s0); if(s0<2.3) K.sfx('open', 2.3-s0); }
+      later(ANIM-el+20);
+      return machine(view, i, {el});
+    }
+    const fresh = el < ANIM+900;
     return `<div class="cap${fresh?' drop':''}"><div class="lid"></div><div class="in">${esc(it.pre)}${shown?`<mark>${esc(it.w)}</mark>`:esc(it.w)}${esc(it.post)}</div></div>
     ${shown?`<div style="text-align:center"><span class="captag">${esc(LANGL[it.ans])}: "${esc(it.w)}"</span></div>`:''}`;
   }

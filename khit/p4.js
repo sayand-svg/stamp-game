@@ -164,7 +164,7 @@ const missionStep = {
         <ul style="margin:6px 0 0;padding-left:1.2em">${m.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>
       <p class="note" style="margin-top:10px">เขียนคำเชิญชวน ๒–๓ บรรทัดลงกระดาษ แล้วเตรียมตัวแทนอ่าน</p></div>`;
   },
-  on:{ deal(){ const gs=K.groupsList(); let ms=[]; while(ms.length<gs.length) ms=ms.concat(shuffle(METH.map(m=>m.v)));
+  on:{ deal(){ K.sfx('shuffle'); const gs=K.groupsList(); let ms=[]; while(ms.length<gs.length) ms=ms.concat(shuffle(METH.map(m=>m.v)));
     const ps=shuffle(PRODUCTS); K.update(S=>{ S.data.mission={list:gs.map((g,i)=>({p:ps[i%ps.length], m:ms[i]}))}; S.reveal.deal={}; }); } }
 };
 

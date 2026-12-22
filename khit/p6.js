@@ -52,6 +52,8 @@ const BINGO = [
   {c:'น่า(จะ) อาจ(จะ) คง(จะ) ควร(จะ) พึง(จะ) มัก(จะ)', pg:'หน้า ๑๐', ans:'t4'}
 ].map(it=>Object.assign(it,{why:`"${TERMS[+it.ans.slice(1)-1]}" · ทบทวนในเล่ม${it.pg}`, whyG:`ทบทวนในเล่ม${it.pg}`}));
 const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const lastLines = {}; let linesInit = false;
+function bingoCheer(gs){ const now=gs.map(g=>bingoMarks(g).lines); if(linesInit && gs.some((g,ix)=>now[ix]>(lastLines[g]||0))) K.sfx('bingo', .8); gs.forEach((g,ix)=>{ lastLines[g]=now[ix]; }); linesInit=true; }
 function bingoMarks(g){
   const d=(K.S.data.bingo)||{}, shown=d.shown||{}, snap=K.S.snap||{}, got=new Set();
   BINGO.forEach((it,j)=>{ if(shown[j] && (snap['bingo_'+j]||{})[g]===it.ans) got.add(+it.ans.slice(1)-1); });
@@ -70,11 +72,11 @@ const bingoStep = K.rounds({
   show:(it, shown, view)=>{
     const clue=`<div class="clue"><small>คำใบ้</small>${esc(it.c)}</div>`;
     if(view==='T'){
-      const gs=K.groupsList();
+      const gs=K.groupsList(); bingoCheer(gs);
       return clue + boardHTML(shown?+it.ans.slice(1)-1:-1) +
         `<div class="lines">${gs.map(g=>{ const m=bingoMarks(g); return `<span class="${m.lines?'b':''}">กลุ่ม ${g} · ${th(m.got.size)} ช่อง${m.lines?` · บิงโก ${th(m.lines)} แถว`:''}</span>`; }).join('')}</div>`;
     }
-    const m=bingoMarks(K.group);
+    const m=bingoMarks(K.group); bingoCheer([K.group]);
     const css=[...m.got].map(i=>`.G .opts.c9 .opt[data-v="t${i+1}"]:not(.sel):not(.wrong){background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}`).join('');
     return clue + (css?`<style>${css}</style>`:'') + `<p class="note" style="margin:8px 0 0">ช่องสีเขียว = ช่องที่กลุ่มได้แล้ว · ${th(m.got.size)} ช่อง${m.lines?` · <b>บิงโก ${th(m.lines)} แถว!</b>`:''}</p>`;
   }
@@ -340,7 +342,7 @@ const quizStep = K.rounds({
       ${view==='T'&&!shown?`<div class="row" style="margin-top:10px"><button class="btn sm" data-a="q50"${(g.length||used>=2)?' disabled':''}>ตัวช่วย: ตัดเหลือ ๒ ตัวเลือก (เหลือ ${th(Math.max(0,2-used))} ครั้ง)</button></div>`:''}`;
   }
 });
-quizStep.on.q50 = ()=>{ const d=(K.S.data.quiz)||{}, i=d.i||0; if(Object.keys((K.S.data.q50)||{}).length>=2) return; K.update(S=>{ S.data.q50=S.data.q50||{}; S.data.q50[i]=true; }); };
+quizStep.on.q50 = ()=>{ const d=(K.S.data.quiz)||{}, i=d.i||0; if(Object.keys((K.S.data.q50)||{}).length>=2) return; K.sfx('whoosh'); K.update(S=>{ S.data.q50=S.data.q50||{}; S.data.q50[i]=true; }); };
 quizStep.T = (orig=>function(){ return orig.call(this) + T_ONLY('<p class="authored">ข้อสอบและเฉลยจากวิทยาประยุกต์ในเล่ม (เฉลยตามที่ครูวงไว้) · เหตุผลโดยย่อเป็นของผู้เรียบเรียง ควรอ่านทวนก่อนใช้</p>'); })(quizStep.T);
 
 K.period({

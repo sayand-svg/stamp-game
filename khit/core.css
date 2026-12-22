@@ -219,4 +219,7 @@ p{margin:0 0 .6em}
 .totals td,.totals th{text-align:center}
 .totals td:first-child,.totals th:first-child{text-align:left}
 .T .top{flex-wrap:wrap}
+.T .top{gap:10px}
+.top .btn.ico{padding:4px 9px}
+@media (max-width:1320px){.T .top{gap:8px;padding:10px 14px}.T .top .row .btn.sm{padding:4px 9px}}
 .home-mode .main{padding-bottom:40px}

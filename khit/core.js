@@ -87,6 +87,102 @@ function push(){
 function errText(e){ return (e && /permission/i.test(String(e.code||e.message))) ? 'บัญชีนี้ไม่มีสิทธิ์ควบคุมห้องเรียน ตรวจว่าเข้าระบบด้วยบัญชีครูที่ตั้งไว้ในกฎ Firebase' : 'บันทึกขึ้นระบบไม่สำเร็จ ตรวจอินเทอร์เน็ต'; }
 function update(fn){ if(!P) return; fn(S); push(); render(); }
 
+/* ---------- sound effects (Web Audio, all synthesized — no sound files) ---------- */
+const SFX = (()=>{
+  let ctx=null, master=null, noiseBuf=null;
+  const KEY='khit.sfx.'+(role==='teacher'?'t':'g');
+  let muted = (()=>{ try{ return localStorage.getItem(KEY)==='off'; }catch(e){ return false; } })();
+  const log = [];
+  function init(){
+    if(ctx) return ctx;
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
+    try{ ctx=new AC(); master=ctx.createGain(); master.gain.value=role==='teacher'?0.55:0.35; master.connect(ctx.destination);
+      noiseBuf=ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    }catch(e){ ctx=null; }
+    return ctx;
+  }
+  function unlock(){ const c=init(); if(c && c.state==='suspended') c.resume().catch(()=>{}); }
+  function tone(f, t, dur, {type='sine', vol=.3, to=null, attack=.005}={}){
+    const o=ctx.createOscillator(), g=ctx.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); if(to) o.frequency.exponentialRampToValueAtTime(to, t+dur);
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol, t+attack); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.05);
+  }
+  function noise(t, dur, {vol=.25, f=1200, q=1, type='bandpass', to=null}={}){
+    const n=ctx.createBufferSource(), fl=ctx.createBiquadFilter(), g=ctx.createGain(); n.buffer=noiseBuf;
+    fl.type=type; fl.frequency.setValueAtTime(f,t); if(to) fl.frequency.exponentialRampToValueAtTime(to,t+dur); fl.Q.value=q;
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    n.connect(fl); fl.connect(g); g.connect(master); n.start(t, Math.random()*.5); n.stop(t+dur+.05);
+  }
+  const N={C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880,B5:987.77,C6:1046.5,D6:1174.66,E6:1318.5,G6:1568,A4:440,G4:392,E4:329.63,C4:261.63};
+  const S_ = {
+    tap(t){ tone(1400,t,.05,{type:'triangle',vol:.15}); },
+    pop(t){ tone(520,t,.12,{to:1100,vol:.35}); tone(1650,t+.05,.08,{vol:.12}); },
+    blip(t){ tone(N.A5,t,.07,{type:'triangle',vol:.22}); tone(N.E6,t+.06,.09,{type:'triangle',vol:.18}); },
+    whoosh(t){ noise(t,.42,{f:350,to:3200,q:.8,vol:.22}); },
+    chime(t){ tone(N.E6,t,.35,{vol:.18}); tone(N.B5,t+.12,.45,{vol:.15}); },
+    reveal(t){ for(let i=0;i<10;i++) noise(t+i*.055,.05,{f:180,q:.7,type:'lowpass',vol:.12+i*.025}); tone(N.C6,t+.6,.6,{type:'triangle',vol:.22}); tone(N.E6,t+.6,.6,{vol:.15}); tone(N.G6,t+.6,.7,{vol:.12}); },
+    correct(t){ [N.C5,N.E5,N.G5,N.C6].forEach((f,i)=>tone(f,t+i*.08,.22,{type:'triangle',vol:.3})); tone(N.E6,t+.34,.45,{vol:.18}); },
+    wrong(t){ tone(311,t,.22,{type:'square',vol:.1,to:233}); tone(233,t+.2,.38,{type:'square',vol:.1,to:155}); },
+    stamp(t){ tone(140,t,.16,{to:55,vol:.6}); noise(t,.06,{f:900,q:.6,vol:.18}); [2093,2637,3136,2349].forEach((f,i)=>tone(f,t+.12+i*.06,.18,{vol:.09})); },
+    fanfare(t){ [N.G4,N.C5,N.E5].forEach((f,i)=>tone(f,t+i*.13,.16,{type:'square',vol:.07})); [N.C5,N.E5,N.G5,N.C6].forEach(f=>tone(f,t+.42,.9,{type:'triangle',vol:.13})); },
+    crank(t){ for(let i=0;i<14;i++) noise(t+i*.085,.03,{f:2600,q:4,vol:.2}); for(let i=0;i<18;i++){ const dt=Math.random()*1.3; tone(900+Math.random()*900,t+dt,.05,{type:'triangle',vol:.07}); } },
+    drop(t){ [0,.2,.33,.42].forEach((d,i)=>tone(170-i*15,t+d,.14,{to:70,vol:.5-i*.1})); },
+    open(t){ tone(420,t,.1,{to:900,vol:.3}); [N.C6,N.E6,N.G6].forEach((f,i)=>tone(f,t+.08+i*.07,.3,{vol:.12})); },
+    bingo(t){ [N.G5,N.A5,N.B5,N.D6,N.G6].forEach((f,i)=>tone(f,t+i*.09,.25,{type:'triangle',vol:.22})); tone(N.G6,t+.5,.6,{vol:.12}); },
+    shuffle(t){ for(let i=0;i<6;i++) noise(t+i*.09,.08,{f:2500,q:1.2,vol:.14}); }
+  };
+  function play(name, delay=0){
+    log.push(name); if(log.length>200) log.shift();
+    if(muted || !name || !S_[name]) return;
+    const c=init(); if(!c) return;
+    if(c.state==='suspended'){ c.resume().catch(()=>{}); }
+    try{ S_[name](c.currentTime+.02+delay); }catch(e){}
+  }
+  return { play, unlock, get muted(){ return muted; }, toggle(){ muted=!muted; try{ localStorage.setItem(KEY, muted?'off':'on'); }catch(e){} if(!muted){ unlock(); play('chime'); } }, log };
+})();
+window.__sfxLog = SFX.log;
+document.addEventListener('pointerdown', ()=>SFX.unlock(), {capture:true, passive:true});
+
+/* plays each classroom event once: step change, blank reveal, answer received, round/form reveal, stamps */
+const sfxSeen = new Set(); let sfxPrimed = false, sfxPer = null;
+let sfxPending = [];
+function sfxEv(id, sound){
+  if(sfxSeen.has(id)) return; sfxSeen.add(id);
+  if(!sfxPrimed) return;
+  const n = typeof sound==='function' ? sound() : sound; if(n && !sfxPending.includes(n)) sfxPending.push(n);
+}
+function phonesOn(){ return role==='teacher' || S.sfxG!==false; }
+function sfxScan(){
+  if(!P){ sfxPer=null; return; }
+  if(role==='group' && (!haveState || !myGroup)) return;
+  if(sfxPer!==P.per+':'+S.gid){ sfxPer=P.per+':'+S.gid; sfxSeen.clear(); sfxPrimed=false; }
+  if(!phonesOn()){ sfxPrimed=false; }
+  const T = role==='teacher', pre = sfxPer+':';
+  const st = step();
+  sfxEv(pre+'step:'+S.step, ()=> st && st.k==='end' ? 'fanfare' : (T ? 'whoosh' : 'chime'));
+  if(T) Object.keys(S.reveal||{}).forEach(k=>Object.keys(S.reveal[k]||{}).forEach(i=>sfxEv(pre+'rv:'+k+':'+i, 'pop')));
+  P.steps.forEach(x=>{
+    const d=S.data[x.k]||{};
+    if(x.kind==='rounds'){
+      Object.keys(d.shown||{}).forEach(i=>{ const key=x.k+'_'+i, it=x.items[i]||{};
+        sfxEv(pre+'rd:'+key, ()=> T ? 'reveal' : (()=>{ const got=(S.snap[key]||{})[myGroup]; return got===undefined ? 'reveal' : (got===it.ans ? 'correct' : 'wrong'); })()); });
+    }
+    if(x.kind==='form' && d.shown){
+      sfxEv(pre+'fm:'+x.k, ()=>{ if(T) return 'reveal'; const a=(S.snap[x.k]||{})[myGroup]; if(!a) return 'reveal'; return x.items.every((it,i)=>a[i]===it.ans) ? 'correct' : 'reveal'; });
+    }
+  });
+  if(T) Object.keys(ansData||{}).forEach(g=>Object.keys(ansData[g]||{}).forEach(key=>{ const a=ansData[g][key]; sfxEv(pre+'ans:'+g+':'+key+':'+(a&&a.t), 'blip'); }));
+  Object.keys(S.pay||{}).forEach(k=>{ const p=S.pay[k]||{};
+    if(T) sfxEv(pre+'pay:'+k+':'+JSON.stringify(p), 'stamp');
+    else if(p[myGroup]) sfxEv(pre+'pay:'+k+':'+p[myGroup], 'stamp'); });
+  (S.bonus||[]).forEach(b=>{ if(b && (T || String(b.g)===String(myGroup))) sfxEv(pre+'bonus:'+(b.id||JSON.stringify(b)), 'stamp'); });
+  const big = sfxPending.filter(n=>!['pop','blip','tap'].includes(n));
+  (big.length ? big : sfxPending).forEach((n,i)=>SFX.play(n, i*.08));
+  sfxPending = [];
+  sfxPrimed = phonesOn();
+}
+function sfxBtn(){ return `<button class="btn sm ghost ico" data-a="sfx" title="${SFX.muted?'เปิดเสียง':'ปิดเสียง'}" aria-label="${SFX.muted?'เปิดเสียง':'ปิดเสียง'}">${SFX.muted?'🔇':'🔊'}</button>`; }
+
 /* answers */
 function parseV(x){ if(!x || typeof x.v!=='string') return undefined; try{ return JSON.parse(x.v); }catch(e){ return undefined; } }
 function answers(key){ const out={}; groupsList().forEach(g=>{ const a=ansData[g] && ansData[g][key]; const v=parseV(a); if(v!==undefined) out[g]=v; }); return out; }
@@ -278,7 +374,7 @@ function headerHTML(){
       `<button class="chip accent" data-a="room" title="เปลี่ยนห้อง">ห้อง ${esc(roomId||'-')}</button>
        <span class="chip"><span class="dot${connected?' on':''}"></span>${!connected?'ไม่ได้เชื่อมต่อ':(P?`ออนไลน์ ${th(nOn)}/${th(S.groups)} กลุ่ม`:'เชื่อมต่อแล้ว')}</span>
        <button class="btn sm" data-a="qr">QR ให้กลุ่ม</button>`}
-    <button class="btn sm ghost" data-a="fs" title="เต็มจอ">⛶</button>
+    ${sfxBtn()}<button class="btn sm ghost ico" data-a="fs" title="เต็มจอ">⛶</button>
     ${user?`<button class="btn sm ghost" data-a="signout" title="${esc(user.email||'')}">ออกจากระบบ</button>`:''}
   </header>`;
 }
@@ -349,6 +445,8 @@ function lobbyT(){
       <div class="urlbox">${esc(url)}</div></div></div><div class="gtiles">${tiles}</div>`}
     <div class="row" style="margin-top:18px"><span class="note">จำนวนกลุ่ม</span>
       ${[4,5,6,7,8].map(n=>`<button class="btn sm${S.groups===n?' primary':''}" data-a="groups" data-n="${n}">${th(n)}</button>`).join('')}
+      <span class="note" style="margin-left:14px">เสียงบนมือถือกลุ่ม</span>
+      <button class="btn sm${S.sfxG!==false?' primary':''}" data-a="sfxg" data-v="1">เปิด</button><button class="btn sm${S.sfxG===false?' primary':''}" data-a="sfxg" data-v="0">ปิด</button>
       <span class="grow"></span><button class="btn sm ghost" data-a="reset">เริ่มคาบนี้ใหม่ (ล้างแสตมป์และคำตอบ)</button></div>
   </div>
   ${P.plan?`<div class="card"><h3 style="margin-bottom:8px">ลำดับในคาบ</h3><table class="tbl"><tr><th>ขั้น</th><th>กิจกรรม</th><th>นาที</th><th>คู่กับเล่ม</th></tr>${P.steps.slice(1).map((st,i)=>`<tr><td>${th(i+1)}</td><td>${esc(st.label)}</td><td>${st.min?th(st.min):'–'}</td><td>${esc(st.book||'')}</td></tr>`).join('')}</table></div>`:''}`;
@@ -387,7 +485,7 @@ function renderGroup(){
   let body = st.k==='end' ? `<div class="card"><span class="eyebrow">จบ${esc(perLabel(P.per))}</span><h2 class="stitle">แสตมป์ของกลุ่ม ${myGroup}</h2><div class="mystamps">${e.map(v=>stampImg(v,'')).join('')||'<span class="note">ยังไม่มีแสตมป์</span>'}</div><p class="huge" style="margin-top:10px">คาบนี้ ${th(sum(e))} คะแนน</p><p class="big" style="margin:0">ทั้งหน่วย ${th(unitTotal(myGroup))} คะแนน</p></div>`
     : st.k==='lobby' ? `<div class="card wait"><div class="huge">เข้า${esc(perLabel(P.per))}แล้ว</div>${esc(P.title)} · รอครูเริ่มกิจกรรม</div>`
     : (st.G ? st.G(K) : `<div class="card wait"><div class="huge">ดูที่จอหน้าห้อง</div>${esc(st.label)}</div>`);
-  return top(who+`<span class="sp"></span><span class="chip"><span class="dot${connected?' on':''}"></span>${th(sum(e))} คะแนน</span><button class="btn sm ghost" data-a="regroup">เปลี่ยนกลุ่ม</button>`)+
+  return top(who+`<span class="sp"></span><span class="chip"><span class="dot${connected?' on':''}"></span>${th(sum(e))} คะแนน</span>${S.sfxG!==false?sfxBtn():''}<button class="btn sm ghost" data-a="regroup">เปลี่ยนกลุ่ม</button>`)+
     `<div class="note" style="font-family:var(--f-disp)">${esc(perLabel(P.per))} · ขั้นที่ ${th(S.step)} · ${esc(st.label)}</div>`+body+
     (e.length && st.k!=='end' ? `<div class="card"><div class="row between"><b style="font-family:var(--f-disp)">แสตมป์คาบนี้</b><span class="note">ทั้งหน่วย ${th(unitTotal(myGroup))}</span></div><div class="mystamps" style="margin-top:6px">${e.map(v=>stampImg(v,'')).join('')}</div></div>`:'')+foot;
 }
@@ -409,6 +507,7 @@ function render(){
     window.scrollTo(0,sy);
   }
   renderSheet();
+  try{ sfxScan(); }catch(e){}
 }
 
 /* ---------- actions ---------- */
@@ -455,13 +554,15 @@ const core = {
   fs(){ try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }catch(e){} },
   pick(el){ myGroup=+el.dataset.g; lsSet(groupKey(), myGroup); lastEarn=null; markOnline(); render(); },
   regroup(){ unmarkOnline(myGroup); myGroup=null; lsSet(groupKey(), null); render(); },
-  groom(){ const r=cleanRoom(($('#roomIn')||{}).value); if(r) openRoom(r); }
+  groom(){ const r=cleanRoom(($('#roomIn')||{}).value); if(r) openRoom(r); },
+  sfx(){ SFX.toggle(); lastHTML=''; render(); },
+  sfxg(el){ update(()=>{ S.sfxG = el.dataset.v==='1'; }); }
 };
 document.addEventListener('click', e=>{
   const el=e.target.closest('[data-a]'); if(!el || el.disabled) return;
   const a=el.dataset.a, st=step();
   if(core[a]) { e.preventDefault(); core[a](el); }
-  else if(st && st.on && st.on[a]) { e.preventDefault(); st.on[a](el, K); }
+  else if(st && st.on && st.on[a]) { e.preventDefault(); if(role==='group' && /pick$/.test(a) && phonesOn()) SFX.play('tap'); st.on[a](el, K); }
   else if(P && P.on && P.on[a]) { e.preventDefault(); P.on[a](el, K); }
 });
 document.addEventListener('keydown', e=>{
@@ -484,7 +585,7 @@ function rounds(cfg){
   const optLabel=(v)=>{ const o=cfg.opts.find(x=>x.v===v); return o?o.label:v; };
   const payTable=()=>`<table class="tbl" style="max-width:420px"><tr><th>ถูก</th><th>แสตมป์</th></tr>${cfg.pay.map(([m,v])=>`<tr><td>${th(m)} ข้อขึ้นไป</td><td>${v} คะแนน</td></tr>`).join('')}</table>`;
   return {
-    k, label:cfg.label, min:cfg.min, book:cfg.book,
+    k, label:cfg.label, min:cfg.min, book:cfg.book, kind:'rounds', items:cfg.items,
     T(){
       const d=D(), i=Math.min(d.i,n-1), it=cfg.items[i], shown=!!d.shown[i];
       let h=`<div class="card"><div class="row between"><span class="eyebrow">${esc(cfg.title)} · รอบที่ ${th(i+1)}/${th(n)}</span>
@@ -541,7 +642,7 @@ function form(cfg){
   const optLabel=(it,v)=>{ const o=opts(it).find(x=>x.v===v); return o?o.label:v; };
   const score=(g)=>{ const a=(S.snap[k]||{})[g]; if(!a) return 0; let s=0; cfg.items.forEach((it,i)=>{ if(a[i]===it.ans) s++; }); return s; };
   return {
-    k, label:cfg.label, min:cfg.min, book:cfg.book,
+    k, label:cfg.label, min:cfg.min, book:cfg.book, kind:'form', items:cfg.items,
     T(){
       const shown=D().shown, sn=S.snap[k]||{};
       let h=`<div class="card"><span class="eyebrow">${esc(cfg.title)}</span>${cfg.intro?cfg.intro('T',shown):''}`;
@@ -598,6 +699,8 @@ const K = window.K = {
   watch(name, path, when){ watches[name]={path, when, off:null}; },
   ref(path){ return (fdb && roomId && !localOnly) ? fdb.ref('khit/'+roomId+'/'+path) : null; },
   render,
+  sfx(name, delay){ if(phonesOn() || role==='teacher') SFX.play(name, delay); },
+  get sfxMuted(){ return SFX.muted; },
   /* each period module (p1.js …) calls this before K.start */
   period(cfg){
     PERIODS[cfg.per]=cfg;
