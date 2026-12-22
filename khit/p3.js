@@ -26,6 +26,16 @@ const P3_CSS = `
 .why10{margin:0;padding-left:1.6em}
 .why10 li{margin:4px 0}
 .kw{color:var(--accent);background:var(--accent-soft);padding:0 .25em;border-radius:6px}
+.gmach{width:min(300px,70%);margin:14px auto 0;position:relative}
+.gmach .dome{aspect-ratio:1/0.82;border:4px solid var(--accent-mid);border-bottom:0;border-radius:50% 50% 12px 12px/60% 60% 12px 12px;background:radial-gradient(circle at 35% 30%,#fff 0 18%,var(--accent-soft) 60%);display:flex;flex-wrap:wrap;align-content:flex-end;justify-content:center;gap:6px;padding:16% 12% 8px}
+.gmach .ball{width:22%;aspect-ratio:1;border-radius:50%;background:linear-gradient(180deg,var(--c) 0 50%,#fff 50% 100%);border:2px solid rgba(0,0,0,.18);box-shadow:inset -3px -3px 0 rgba(0,0,0,.08)}
+.gmach .ball.out{opacity:.15;filter:grayscale(1)}
+.gmach .gbase{height:54px;background:var(--accent);border-radius:0 0 14px 14px;display:flex;align-items:center;justify-content:center}
+.gmach .slot{width:42px;height:22px;border-radius:8px;background:rgba(0,0,0,.35)}
+.G .gmach{width:62%}.G .gmach .gbase{height:36px}
+.gmsg{text-align:center;margin-top:12px}
+.cap.drop{animation:capdrop .7s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes capdrop{0%{transform:translateY(-40px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
 .authored{font-size:13px;color:var(--soft);margin-top:12px}
 `;
 const {th, esc, blank} = K;
@@ -70,15 +80,41 @@ const GACHA = [
   {pre:'นักกีฬาที่บาดเจ็บ', w:'ไม่ควร', post:'ลงแข่งจนกว่าแพทย์จะอนุญาต', ans:'a', why:'"ควร" เป็นคำช่วยหน้ากริยา "ลงแข่ง" ใช้เสนอความเห็นว่าสิ่งใดควรทำ'},
   {pre:'นักเรียน ม.๖ ', w:'ใจชื้น', post:' ครูประกาศว่าข้อสอบออกตามเล่มทั้งหมด', ans:'m', why:'"ใจชื้น" บอกความรู้สึกโล่งใจ มีกำลังใจขึ้น'}
 ].map(it=>Object.assign(it,{whyG:it.why}));
+/* สุ่มจริง: ครูกด "หมุนตู้" ทีละรอบ ระบบสุ่มแคปซูลที่ยังไม่ออกมา ๑ ลูก ลำดับที่สุ่มได้เก็บใน S.data.gdraw (ทุกเครื่องเห็นตรงกัน) */
+const BASE = GACHA.slice();
+const EMPTY = {pre:'', w:'', post:'', ans:'__none__', why:'', whyG:'', empty:true};
+const ITEMS = BASE.map(()=>EMPTY);
+const CAPC = ['#E8505B','#F9A03F','#F6D743','#5CB85C','#3FA7D6','#7B6CF6','#E86BB5','#2EC4B6'];
+const drawList=(x)=>Array.isArray(x)?x.slice():Object.values(x||{});
+function syncDraw(){ const d=drawList(K.S.data.gdraw); for(let i=0;i<ITEMS.length;i++) ITEMS[i] = d[i]!==undefined ? BASE[d[i]] : EMPTY; return d; }
+function machine(view){
+  const d=drawList(K.S.data.gdraw), left=BASE.length-d.length;
+  const balls=BASE.map((_,j)=>`<span class="ball${d.includes(j)?' out':''}" style="--c:${CAPC[j%CAPC.length]}"></span>`).join('');
+  const btn = view==='T' ? `<button class="btn primary lg" data-a="gspin"${left?'':' disabled'}>หมุนตู้กาชา</button>` : '';
+  const msg = view==='T' ? (left?`เหลือแคปซูล ${th(left)} ลูก ไม่รู้ว่าลูกต่อไปจะเป็นประโยคไหน`:'แคปซูลหมดตู้แล้ว') : 'รอครูหมุนตู้กาชา…';
+  return `<div class="gmach"><div class="dome">${balls}</div><div class="gbase"><span class="slot"></span></div></div>
+    <div class="gmsg">${btn}<p class="${view==='T'?'slead':'note'}" style="margin:8px 0 0">${msg}</p></div>
+    <style>${view==='T'?'.stage [data-a="rd-reveal"]{display:none}':'.G .opts,.G .opts + .note{display:none}'}</style>`;
+}
 const gachaStep = K.rounds({
   k:'gacha', label:'กาชาทรรศนะ', min:8, book:'ฝึก ๒.๑ หน้า ๘–๑๐', title:'กาชาทรรศนะ',
-  lead:'เปิดแคปซูลทีละลูก ครูอ่านประโยค กลุ่มหาคำที่แสดงทรรศนะ แล้วเลือกว่าเป็นภาษาแบบใดใน ๔ แบบ เฉลยแล้วคำนั้นจะขึ้นไฮไลต์',
+  lead:'ครูกด "หมุนตู้กาชา" ทุกรอบ ระบบจะสุ่มแคปซูล ๑ ลูกจากที่ยังไม่ออก ไม่มีใครรู้ล่วงหน้าว่าจะได้ประโยคไหน ครูอ่านประโยค กลุ่มหาคำที่แสดงทรรศนะ แล้วเลือกว่าเป็นภาษาแบบใดใน ๔ แบบ เฉลยแล้วคำนั้นจะขึ้นไฮไลต์',
   opts:LANG, pay:[[8,10],[7,7],[6,5],[4,3],[1,1]],
-  items:GACHA,
-  show:(it, shown)=>`<div class="cap"><div class="lid"></div><div class="in">${esc(it.pre)}${shown?`<mark>${esc(it.w)}</mark>`:esc(it.w)}${esc(it.post)}</div></div>
-    ${shown?`<div style="text-align:center"><span class="captag">${esc(LANGL[it.ans])}: "${esc(it.w)}"</span></div>`:''}`
+  items:ITEMS,
+  show:(it, shown, view)=>{
+    if(it.empty) return machine(view);
+    const fresh = Date.now()-((K.S.data.gdrawAt)||0) < 1800;
+    return `<div class="cap${fresh?' drop':''}"><div class="lid"></div><div class="in">${esc(it.pre)}${shown?`<mark>${esc(it.w)}</mark>`:esc(it.w)}${esc(it.post)}</div></div>
+    ${shown?`<div style="text-align:center"><span class="captag">${esc(LANGL[it.ans])}: "${esc(it.w)}"</span></div>`:''}`;
+  }
 });
-gachaStep.T = (orig=>function(){ return orig.call(this) + AUTH('ประโยคในแคปซูลทั้ง ๘ ลูก'); })(gachaStep.T);
+['T','G'].forEach(v=>{ const orig=gachaStep[v]; gachaStep[v]=function(){ syncDraw(); return orig.call(this) + (v==='T'?AUTH('ประโยคในแคปซูลทั้ง ๘ ลูก'):''); }; });
+Object.keys(gachaStep.on).forEach(a=>{ const orig=gachaStep.on[a]; gachaStep.on[a]=function(el){ syncDraw(); return orig.call(this, el); }; });
+gachaStep.on.gspin = ()=>{ K.update(S=>{
+  const d=drawList(S.data.gdraw), i=((S.data.gacha)||{}).i||0;
+  while(d.length<=i && d.length<BASE.length){ const rest=BASE.map((_,j)=>j).filter(j=>!d.includes(j)); d.push(rest[Math.floor(Math.random()*rest.length)]); }
+  S.data.gdraw=d; S.data.gdrawAt=Date.now();
+}); };
 
 /* ---------- ขั้น ๓ เฉลยเล่ม หน้า ๘–๑๐ (คำในกรอบ) ---------- */
 function bookHTML(){
